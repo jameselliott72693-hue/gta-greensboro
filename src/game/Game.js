@@ -68,6 +68,8 @@ export class Game {
     this.boomT = 0;
     this.debug = new URLSearchParams(location.search).has('debug');
     this.ignoreUnlock = false;
+    this.hadPointerLock = false;
+    this.pointerTarget = renderer.domElement;
     this.cycle = sampleCycle(this.timeOfDay);
 
     this.#spawnCars();
@@ -84,16 +86,25 @@ export class Game {
     this.hud.onResume = () => this.resume();
     this.hud.onMute = () => this.#mute();
     this.hud.onRestart = () => location.reload();
-    renderer.domElement.addEventListener('click', () => {
-      if (this.mode === 'play') renderer.domElement.requestPointerLock?.();
-    });
     document.addEventListener('pointerlockchange', () => {
-      if (document.pointerLockElement) return;
+      const locked = document.pointerLockElement === this.pointerTarget;
+      if (locked) {
+        this.hadPointerLock = true;
+        return;
+      }
       if (this.ignoreUnlock) {
         this.ignoreUnlock = false;
         return;
       }
-      if (this.mode === 'play') this.mode = 'pause';
+      // Esc releases the mouse. Only then pause. A rejected lock request
+      // must not hide the city behind the pause card.
+      if (this.hadPointerLock && this.mode === 'play') {
+        this.hadPointerLock = false;
+        this.mode = 'pause';
+      }
+    });
+    document.addEventListener('pointerlockerror', () => {
+      this.hadPointerLock = false;
     });
     document.addEventListener('visibilitychange', () => {
       if (document.hidden && this.mode === 'play') this.pause();
@@ -112,14 +123,23 @@ export class Game {
     this.hud.resizeMap();
   }
 
+  setPointerTarget(element) {
+    this.pointerTarget = element;
+    element.addEventListener('click', () => {
+      if (this.mode !== 'play') return;
+      if (document.pointerLockElement === element) return;
+      const request = element.requestPointerLock?.();
+      if (request && typeof request.catch === 'function') request.catch(() => {});
+    });
+  }
+
   begin() {
     this.mode = 'play';
     this.audio.unlock();
     this.renderer.domElement.focus();
     this.clock.getDelta();
     this.chase.yaw = this.player.yaw;
-    this.#lockPointer();
-    this.hud.toast('The red coupe on South Elm is waiting. E to take it.');
+    this.hud.toast('The red coupe on South Elm is waiting. Click the street to look around. E to take it.');
   }
 
   pause() {
@@ -137,8 +157,11 @@ export class Game {
   }
 
   #lockPointer() {
-    if (new URLSearchParams(location.search).has('capture')) return;
-    this.renderer.domElement.requestPointerLock?.();
+    const element = this.pointerTarget;
+    if (!element?.requestPointerLock) return;
+    if (document.pointerLockElement === element) return;
+    const request = element.requestPointerLock();
+    if (request && typeof request.catch === 'function') request.catch(() => {});
   }
 
   update() {

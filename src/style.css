@@ -18,13 +18,49 @@ html, body, #app, #ui {
 
 body { color: var(--ink); }
 
-#app, #app canvas {
+#app {
+  position: fixed;
+  inset: 0;
+}
+
+/* The picture the window actually shows. The WebGL canvas is kept off-screen
+   and copied here, because some desktop GPUs draw WebGL into a layer that
+   never appears in the window. */
+#view {
   position: fixed;
   inset: 0;
   width: 100%;
   height: 100%;
+  z-index: 0;
   display: block;
-  outline: none;
+  background: #0e1210;
+}
+
+#boot {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: #0e1210;
+  text-align: center;
+  padding: 24px;
+}
+
+#boot h1 {
+  font-size: 28px;
+  letter-spacing: 0.04em;
+}
+
+#boot.hidden { display: none; }
+
+#boot-error {
+  max-width: 36em;
+  color: #ffb1a8;
+  line-height: 1.45;
 }
 
 #ui {

@@ -27,17 +27,21 @@ export class Input {
       this.down.clear();
       this.pressed.clear();
     });
-    el.addEventListener('mousemove', (e) => {
-      if (document.pointerLockElement === el) {
+    window.addEventListener('mousemove', (e) => {
+      if (document.pointerLockElement) {
         this.mouseX += e.movementX;
         this.mouseY += e.movementY;
       }
     });
-    el.addEventListener('wheel', (e) => {
-      e.preventDefault();
-      this.wheel += Math.sign(e.deltaY);
+    window.addEventListener('wheel', (e) => {
+      if (e.target === el || e.target === document.body || e.target?.id === 'view') {
+        e.preventDefault();
+        this.wheel += Math.sign(e.deltaY);
+      }
     }, { passive: false });
-    el.addEventListener('contextmenu', (e) => e.preventDefault());
+    window.addEventListener('contextmenu', (e) => {
+      if (e.target === el || e.target?.id === 'view') e.preventDefault();
+    });
   }
 
   held(code) {
