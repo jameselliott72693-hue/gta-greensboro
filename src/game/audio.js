@@ -72,7 +72,7 @@ export class AudioBus {
 
   unlock() {
     if (this.ctx) {
-      if (this.ctx.state === 'suspended') this.ctx.resume();
+      if (this.ctx.state !== 'running') this.ctx.resume();
       return;
     }
     const Ctx = window.AudioContext || window.webkitAudioContext;
@@ -80,7 +80,7 @@ export class AudioBus {
     const ctx = new Ctx();
     this.ctx = ctx;
     this.master = ctx.createGain();
-    this.master.gain.value = 0.85;
+    this.master.gain.value = 1;
     this.master.connect(ctx.destination);
 
     this.engine = ctx.createOscillator();
@@ -125,7 +125,7 @@ export class AudioBus {
 
   toggleMute() {
     this.muted = !this.muted;
-    if (this.master) this.master.gain.value = this.muted ? 0 : 0.85;
+    if (this.master) this.master.gain.value = this.muted ? 0 : 1;
     return this.muted;
   }
 
@@ -144,7 +144,7 @@ export class AudioBus {
     this.engineGain.gain.setTargetAtTime(gain, now, 0.08);
     this.engine.frequency.setTargetAtTime(48 + Math.abs(speed) * 3.1 + (throttle > 0 ? 18 : 0), now, 0.08);
     this.engineFilter.frequency.setTargetAtTime(180 + Math.abs(speed) * 18, now, 0.1);
-    const radio = on && this.current.id !== 'off' ? 0.07 : 0;
+    const radio = this.current.id === 'off' ? 0 : 0.9;
     this.radioGain.gain.setTargetAtTime(radio, now, 0.1);
   }
 
@@ -206,7 +206,7 @@ export class AudioBus {
       const lines = this.current.lines;
       this.line = (this.line + 1) % lines.length;
     }
-    if (!this.ctx || !this.inCar || this.current.id === 'off') return;
+    if (!this.ctx || this.current.id === 'off') return;
     const ctx = this.ctx;
     const station = this.current;
     while (this.nextTime < ctx.currentTime + 0.25) {
@@ -231,7 +231,7 @@ export class AudioBus {
       filter.frequency.value = 500 + (this.step % 5) * 140;
       filter.Q.value = 4;
       const g = this.ctx.createGain();
-      g.gain.setValueAtTime(0.03, time);
+      g.gain.setValueAtTime(0.12, time);
       g.gain.exponentialRampToValueAtTime(0.001, time + 0.22);
       src.connect(filter);
       filter.connect(g);
@@ -241,7 +241,7 @@ export class AudioBus {
       return;
     }
     const beat = this.step % 8;
-    if (station.kind !== 'pad' && beat % 2 === 0) this.#tone(station.kind === 'rock' ? 90 : 110, time, 0.08, 'sine', 0.04);
+    if (station.kind !== 'pad' && beat % 2 === 0) this.#tone(station.kind === 'rock' ? 90 : 110, time, 0.08, 'sine', 0.14);
     if (station.kind === 'rock' && beat % 2 === 1) this.#noiseHat(time);
     const scale = station.kind === 'pop'
       ? [262, 294, 330, 392, 440, 523]
@@ -249,12 +249,12 @@ export class AudioBus {
         ? [196, 247, 294, 392]
         : [220, 247, 277, 330, 370, 415];
     if (station.kind === 'pad') {
-      if (beat === 0) this.#tone(scale[(this.step / 8) % scale.length | 0], time, 1.6, 'sine', 0.03);
+      if (beat === 0) this.#tone(scale[(this.step / 8) % scale.length | 0], time, 1.6, 'sine', 0.1);
       return;
     }
     if (beat % 2 === 0) {
       const note = scale[(beat + this.step) % scale.length];
-      this.#tone(note, time, 0.16, station.kind === 'rock' ? 'sawtooth' : 'square', 0.025);
+      this.#tone(note, time, 0.16, station.kind === 'rock' ? 'sawtooth' : 'square', 0.09);
     }
   }
 
@@ -278,7 +278,7 @@ export class AudioBus {
     filter.type = 'highpass';
     filter.frequency.value = 4000;
     const g = this.ctx.createGain();
-    g.gain.setValueAtTime(0.02, time);
+    g.gain.setValueAtTime(0.07, time);
     g.gain.exponentialRampToValueAtTime(0.001, time + 0.04);
     src.connect(filter);
     filter.connect(g);

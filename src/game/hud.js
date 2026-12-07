@@ -32,7 +32,7 @@ export class Hud {
             <li><b>E</b> enter, exit, missions</li>
             <li><b>Mouse</b> look · <b>M</b> map</li>
             <li><b>Q</b> radio · <b>H</b> horn · <b>T</b> time</li>
-            <li><b>Esc</b> pause · gamepad supported</li>
+            <li><b>Esc</b> pause · <b>F3</b> diagnostics</li>
           </ul>
           <p class="fine">Unofficial parody. Not affiliated with Rockstar, Take-Two, or the City of Greensboro. Cartoon collisions, no gore.</p>
         </div>
@@ -81,7 +81,7 @@ export class Hud {
             <li><b>Shift</b> — handbrake drift, or sprint</li>
             <li><b>E</b> — enter / exit a vehicle, start a mission, repair</li>
             <li><b>H</b> horn · <b>Q</b> radio · <b>T</b> skip ahead in the day</li>
-            <li><b>M</b> city map · <b>K</b> mute · <b>Esc</b> pause</li>
+            <li><b>M</b> city map · <b>K</b> mute · <b>F3</b> diagnostics · <b>Esc</b> pause</li>
             <li><b>Gamepad</b> — stick to move, A brake/jump, X enter, RT gas</li>
           </ul>
           <p class="fine">Yellow beams are missions. Stars are Greensboro PD. Lose them by breaking line of sight. Repair at South Elm Garage. Cone Hospital patches you up.</p>

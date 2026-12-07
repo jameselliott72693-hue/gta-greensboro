@@ -3,6 +3,8 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+    <meta http-equiv="Pragma" content="no-cache" />
     <title>GTA Greensboro</title>
     <meta
       name="description"
@@ -16,8 +18,16 @@
       <h1>Loading the city…</h1>
       <p id="boot-error"></p>
     </div>
+    <div id="fatal" hidden>
+      <div class="card">
+        <h2>Something stopped the game</h2>
+        <p id="fatal-text"></p>
+      </div>
+    </div>
     <div id="app"></div>
     <div id="ui"></div>
+    <pre id="diag" hidden></pre>
+    <div id="build-stamp"></div>
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>

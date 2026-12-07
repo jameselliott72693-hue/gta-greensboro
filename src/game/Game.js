@@ -114,7 +114,15 @@ export class Game {
   }
 
   start() {
-    this.renderer.setAnimationLoop(() => this.update());
+    this.renderer.setAnimationLoop(() => {
+      try {
+        this.update();
+        this.framesRendered = (this.framesRendered || 0) + 1;
+      } catch (error) {
+        this.renderer.setAnimationLoop(null);
+        window.reportGameError?.(error);
+      }
+    });
   }
 
   resize() {
@@ -135,10 +143,15 @@ export class Game {
 
   begin() {
     this.mode = 'play';
-    this.audio.unlock();
+    try {
+      this.audio.unlock();
+    } catch (error) {
+      window.reportGameError?.(error, { fatal: false });
+    }
     this.renderer.domElement.focus();
     this.clock.getDelta();
     this.chase.yaw = this.player.yaw;
+    document.querySelector('#boot')?.classList.add('hidden');
     this.hud.toast('The red coupe on South Elm is waiting. Click the street to look around. E to take it.');
   }
 
@@ -183,6 +196,7 @@ export class Game {
       this.timeOfDay = (this.timeOfDay + 0.08) % 1;
       this.hud.toast(formatClock(this.timeOfDay));
     }
+    if (input.diag) window.toggleDiagnostics?.();
     if (this.mode === 'play' && input.radio) this.hud.toast(this.audio.cycleStation().name);
 
     const simulate = this.mode === 'play' || this.mode === 'title';
@@ -227,6 +241,7 @@ export class Game {
       this.renderer.setPixelRatio(1);
       this.resize();
     }
+    window.refreshDiagnostics?.(this);
   }
 
   #simulate(dt, input, playing) {
