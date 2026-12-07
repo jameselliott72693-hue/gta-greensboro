@@ -2,7 +2,7 @@ const CODES = new Set([
   'KeyW', 'KeyA', 'KeyS', 'KeyD',
   'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight',
   'Space', 'ShiftLeft', 'ShiftRight',
-  'KeyE', 'KeyM', 'KeyQ', 'KeyH', 'KeyT', 'KeyP', 'KeyK', 'Escape',
+  'KeyE', 'KeyM', 'KeyQ', 'KeyH', 'KeyT', 'KeyP', 'KeyK', 'F3', 'Escape',
 ]);
 
 export class Input {
@@ -75,6 +75,7 @@ export class Input {
       horn: this.held('KeyH') || gp.horn,
       time: this.hit('KeyT'),
       mute: this.hit('KeyK'),
+      diag: this.hit('F3'),
       gpSteer: gp.steer,
       gpMoveX: gp.moveX,
       gpMoveY: gp.moveY,
