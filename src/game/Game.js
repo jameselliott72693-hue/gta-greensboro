@@ -14,7 +14,8 @@ import { sampleDistrict } from './districts.js';
 import { separateVehicles, stepVehicle, vehicleAxes } from './vehiclePhysics.js';
 import { MissionDirector } from './missions.js';
 import { closestNodeId, followRoute, planRoute, pointAlong } from './nav.js';
-import { clamp, formatClock, formatMoney } from './util.js';
+import { cameraRelativeVelocity, clamp, formatClock, formatMoney } from './util.js';
+import { loadSettings, saveSettings } from './settings.js';
 
 const PARKED_TYPES = ['sedan', 'taxi', 'pickup', 'van', 'muscle', 'sedan', 'taxi', 'pickup', 'van', 'muscle'];
 const COLORS = [0x2f6db3, 0xc0392b, 0x27ae60, 0x8e44ad, 0xe67e22, 0xecf0f1, 0x34495e, 0x16a085];
@@ -43,7 +44,13 @@ export class Game {
     this.world = buildWorld(this.scene, this.colliders);
     this.input = new Input(renderer.domElement);
     this.audio = new AudioBus();
-    this.hud = new Hud(ui);
+    this.settings = loadSettings();
+    this.steerSmooth = 0;
+    this.hud = new Hud(ui, this.settings);
+    this.hud.onSettings = (next) => {
+      Object.assign(this.settings, next);
+      saveSettings(this.settings);
+    };
     this.chase = new ChaseCamera(this.camera);
     this.missions = new MissionDirector();
     this.vehicles = [];
@@ -236,7 +243,7 @@ export class Game {
         stickX: this.mode === 'play' ? input.lookStickX : 0,
         stickY: this.mode === 'play' ? input.lookStickY : 0,
         wheel: this.mode === 'play' ? input.wheel : 0,
-      }, this.colliders);
+      }, this.colliders, this.settings);
     }
 
     this.#syncVisuals(raw);
@@ -402,6 +409,10 @@ export class Game {
       const car = player.car;
       let steer = (input.right ? 1 : 0) - (input.left ? 1 : 0);
       if (Math.abs(input.gpSteer) > Math.abs(steer)) steer = input.gpSteer;
+      steer *= this.settings.steer;
+      const blend = 1 - Math.exp(-9 * dt);
+      this.steerSmooth += (steer - this.steerSmooth) * blend;
+      steer = this.steerSmooth;
       let throttle = 0;
       let brake = 0;
       if (input.forward) throttle = 1;
@@ -421,6 +432,7 @@ export class Game {
     }
 
     player.mesh.visible = true;
+    this.steerSmooth = 0;
     let mx = (input.right ? 1 : 0) - (input.left ? 1 : 0) + input.gpMoveX;
     let my = (input.forward ? 1 : 0) - (input.back ? 1 : 0) + input.gpMoveY;
     const mag = Math.hypot(mx, my);
@@ -430,9 +442,9 @@ export class Game {
     }
     const moving = mag > 0.12;
     const speed = moving ? (input.sprint ? 8.7 : 4.4) : 0;
-    const yaw = this.chase.yaw;
-    const vx = (Math.sin(yaw) * my + Math.cos(yaw) * mx) * speed;
-    const vz = (Math.cos(yaw) * my - Math.sin(yaw) * mx) * speed;
+    const step = cameraRelativeVelocity(this.chase.yaw, mx, my);
+    const vx = step.x * speed;
+    const vz = step.z * speed;
     const moved = collideCircle(
       player.x + vx * dt,
       player.z + vz * dt,
@@ -515,6 +527,12 @@ export class Game {
     car.mass = car.type.mass;
     this.player.car = car;
     this.entered = true;
+    this.steerSmooth = 0;
+    if (!this.settings.drove) {
+      this.settings.drove = true;
+      saveSettings(this.settings);
+      this.hud.toast('W gas · S brakes, then reverse · A left · D right');
+    }
     this.cops = this.cops.filter((cop) => cop !== car);
     this.audio.blip(680, 0.07, 'square', 0.035);
   }

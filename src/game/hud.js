@@ -16,8 +16,9 @@ const LABELS = [
 ];
 
 export class Hud {
-  constructor(root) {
+  constructor(root, settings = {}) {
     this.root = root;
+    this.settings = settings;
     root.innerHTML = `
       <div id="title">
         <div class="card">
@@ -26,13 +27,12 @@ export class Hud {
           <p class="lede">A parody open-world drive through the Gate City. Steal a coupe on South Elm, outrun Greensboro PD, and make a little cash.</p>
           <button id="play" type="button">Click to play</button>
           <ul class="keys">
-            <li><b>WASD</b> drive / walk</li>
-            <li><b>Space</b> brake / jump</li>
-            <li><b>Shift</b> handbrake / sprint</li>
-            <li><b>E</b> enter, exit, missions</li>
-            <li><b>Mouse</b> look · <b>M</b> map</li>
-            <li><b>Q</b> radio · <b>H</b> horn · <b>T</b> time</li>
-            <li><b>Esc</b> pause · <b>F3</b> diagnostics</li>
+            <li><b>WASD</b> or arrows — walk and drive</li>
+            <li><b>W</b> gas · <b>S</b> brake, then reverse · <b>A</b> left · <b>D</b> right</li>
+            <li><b>Mouse</b> look — right turns right, up looks up</li>
+            <li><b>Space</b> brake / jump · <b>Shift</b> handbrake / sprint</li>
+            <li><b>E</b> enter, exit, missions · <b>M</b> map</li>
+            <li><b>Q</b> radio · <b>H</b> horn · <b>T</b> time · <b>Esc</b> pause</li>
           </ul>
           <p class="fine">Unofficial parody. Not affiliated with Rockstar, Take-Two, or the City of Greensboro. Cartoon collisions, no gore.</p>
         </div>
@@ -78,16 +78,21 @@ export class Hud {
           <p class="eyebrow">Paused</p>
           <h2>GTA GREENSBORO</h2>
           <ul class="keys">
-            <li><b>W A S D</b> or arrows — move and drive</li>
-            <li><b>Mouse</b> — orbit the camera (click the city to capture)</li>
+            <li><b>W A S D</b> or arrows — walk with the camera, drive the car</li>
+            <li><b>Mouse</b> — look right and up (click the city to capture)</li>
             <li><b>Space</b> — brake in a car, jump on foot</li>
             <li><b>Shift</b> — handbrake drift, or sprint</li>
             <li><b>E</b> — enter / exit a vehicle, start a mission, repair</li>
-            <li><b>H</b> horn · <b>Q</b> radio · <b>T</b> skip ahead in the day</li>
-            <li><b>M</b> city map · <b>K</b> mute · <b>F3</b> diagnostics · <b>Esc</b> pause</li>
-            <li><b>Gamepad</b> — stick to move, A brake/jump, X enter, RT gas</li>
+            <li><b>H</b> horn · <b>Q</b> radio · <b>T</b> time · <b>M</b> map · <b>K</b> mute</li>
           </ul>
-          <p class="fine">Yellow beams are missions. Stars are Greensboro PD. Lose them by breaking line of sight. Repair at South Elm Garage. Cone Hospital patches you up.</p>
+          <div class="settings">
+            <label>Mouse sensitivity <input id="set-mouse" type="range" min="0.4" max="2.2" step="0.05" /></label>
+            <label class="check"><input id="set-invert-x" type="checkbox" /> Invert look X</label>
+            <label class="check"><input id="set-invert-y" type="checkbox" /> Invert look Y</label>
+            <label>Steering sensitivity <input id="set-steer" type="range" min="0.45" max="1.6" step="0.05" /></label>
+            <label class="check"><input id="set-follow" type="checkbox" /> Camera returns behind the car</label>
+          </div>
+          <p class="fine">Saved on this computer. Yellow beams are missions. Stars are Greensboro PD. Lose them by breaking line of sight.</p>
           <div class="row">
             <button id="resume" type="button">Resume</button>
             <button id="mute" type="button">Mute</button>
@@ -107,7 +112,35 @@ export class Hud {
     root.querySelector('#resume').addEventListener('click', () => this.onResume?.());
     root.querySelector('#mute').addEventListener('click', () => this.onMute?.());
     root.querySelector('#restart').addEventListener('click', () => this.onRestart?.());
+    this.#bindSettings();
     this.resizeMap();
+  }
+
+  #bindSettings() {
+    const mouse = this.root.querySelector('#set-mouse');
+    const steer = this.root.querySelector('#set-steer');
+    const invertX = this.root.querySelector('#set-invert-x');
+    const invertY = this.root.querySelector('#set-invert-y');
+    const follow = this.root.querySelector('#set-follow');
+    const settings = this.settings;
+    mouse.value = String(settings.mouse ?? 1);
+    steer.value = String(settings.steer ?? 1);
+    invertX.checked = !!settings.invertX;
+    invertY.checked = !!settings.invertY;
+    follow.checked = settings.cameraFollow !== false;
+    const publish = () => {
+      this.onSettings?.({
+        mouse: Number(mouse.value),
+        steer: Number(steer.value),
+        invertX: invertX.checked,
+        invertY: invertY.checked,
+        cameraFollow: follow.checked,
+      });
+    };
+    for (const el of [mouse, steer, invertX, invertY, follow]) {
+      el.addEventListener('input', publish);
+      el.addEventListener('change', publish);
+    }
   }
 
   resizeMap() {

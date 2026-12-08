@@ -56,7 +56,7 @@ The map is compressed and stylized, not a survey. You can still find:
 
 Missions, all started at the yellow beams: **Hopper Run**, **Friendly Delivery**, **Four Seasons Parts**, **South Elm Heat**, and **Urban Loop Rally**. The minimap and the full map draw a street route to the current objective, with a turn hint and chevrons on the road. The distance in the mission line is that route, not a straight line.
 
-The car radio (`Q`) is four fictional stations made of generated tones. There is no licensed music. It plays on foot and in a car. Press `F3`, or open the page with `?debug=1`, for a graphics panel (canvas size, WebGL renderer, draw calls, and whether the canvas is the element under the pointer). The corner stamp is the build that Pages deployed.
+Mouse look matches a typical PC driving game: right turns the view right, and up looks up. W accelerates, S brakes and then reverses, and A and D steer from the driver's seat, including in reverse. Esc opens pause, where sensitivity and invert options are saved in this browser. The car radio (`Q`) is four fictional stations made of generated tones. There is no licensed music. It plays on foot and in a car. Press `F3`, or open the page with `?debug=1`, for a graphics panel (canvas size, WebGL renderer, draw calls, and whether the canvas is the element under the pointer). The corner stamp is the build that Pages deployed.
 
 ## GitHub Pages
 
