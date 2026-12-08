@@ -54,7 +54,7 @@ The map is compressed and stylized, not a survey. You can still find:
 - Bur-Mil Park and Lake Brandt
 - I-40, I-85, I-840, I-73, and the Urban Loop, with Wendover, Gate City Boulevard, Battleground, Spring Garden, Lawndale, and others
 
-Missions, all started at the yellow beams: **Hopper Run**, **Friendly Delivery**, **Four Seasons Parts**, **South Elm Heat**, and **Urban Loop Rally**.
+Missions, all started at the yellow beams: **Hopper Run**, **Friendly Delivery**, **Four Seasons Parts**, **South Elm Heat**, and **Urban Loop Rally**. The minimap and the full map draw a street route to the current objective, with a turn hint and chevrons on the road. The distance in the mission line is that route, not a straight line.
 
 The car radio (`Q`) is four fictional stations made of generated tones. There is no licensed music. It plays on foot and in a car. Press `F3`, or open the page with `?debug=1`, for a graphics panel (canvas size, WebGL renderer, draw calls, and whether the canvas is the element under the pointer). The corner stamp is the build that Pages deployed.
 

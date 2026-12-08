@@ -13,6 +13,7 @@ import { parkingSpots, pointOnRoad, streetAt } from './roads.js';
 import { sampleDistrict } from './districts.js';
 import { separateVehicles, stepVehicle, vehicleAxes } from './vehiclePhysics.js';
 import { MissionDirector } from './missions.js';
+import { closestNodeId, followRoute, planRoute, pointAlong } from './nav.js';
 import { clamp, formatClock, formatMoney } from './util.js';
 
 const PARKED_TYPES = ['sedan', 'taxi', 'pickup', 'van', 'muscle', 'sedan', 'taxi', 'pickup', 'van', 'muscle'];
@@ -81,6 +82,14 @@ export class Game {
     );
     this.arrow.rotation.x = Math.PI;
     this.scene.add(this.arrow);
+    this.chevrons = this.#chevrons();
+    this.routeFull = null;
+    this.routeDraw = null;
+    this.routeRemain = 0;
+    this.routeHint = '';
+    this.routeKey = '';
+    this.routeAt = 0;
+    this.routeNode = -1;
 
     this.hud.onPlay = () => this.begin();
     this.hud.onResume = () => this.resume();
@@ -819,6 +828,78 @@ export class Game {
     this.world.water.position.y = 0.08 + Math.sin(performance.now() / 700) * 0.04;
   }
 
+  #chevrons() {
+    const shape = new THREE.Shape();
+    // Tip is -Y so rotateX(-90) lays it on +Z, which yaw 0 points north.
+    shape.moveTo(0, -1.35);
+    shape.lineTo(-0.95, 0.85);
+    shape.lineTo(-0.32, 0.85);
+    shape.lineTo(0, 0.2);
+    shape.lineTo(0.32, 0.85);
+    shape.lineTo(0.95, 0.85);
+    const geo = new THREE.ShapeGeometry(shape);
+    geo.rotateX(-Math.PI / 2);
+    const material = new THREE.MeshBasicMaterial({
+      color: 0xffd15c,
+      depthWrite: false,
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+      polygonOffsetUnits: -2,
+    });
+    const meshes = [];
+    for (let i = 0; i < 6; i++) {
+      const mesh = new THREE.Mesh(geo, material);
+      mesh.visible = false;
+      mesh.renderOrder = 2;
+      this.scene.add(mesh);
+      meshes.push(mesh);
+    }
+    return meshes;
+  }
+
+  #guide(pos, goal) {
+    if (!goal) {
+      this.routeFull = null;
+      this.routeDraw = null;
+      this.routeRemain = 0;
+      this.routeHint = '';
+      this.routeKey = '';
+      return;
+    }
+    const key = `${goal.x.toFixed(2)},${goal.z.toFixed(2)}`;
+    const now = performance.now();
+    const node = closestNodeId(pos.x, pos.z);
+    const off = this.routeFull ? followRoute(this.routeFull, pos.x, pos.z).dist : Infinity;
+    const elapsed = now - this.routeAt;
+    const due = !this.routeFull
+      || key !== this.routeKey
+      || off > 18
+      || elapsed > 500
+      || (node !== this.routeNode && elapsed > 150);
+    if (due) {
+      this.routeFull = planRoute(pos.x, pos.z, goal.x, goal.z).points;
+      this.routeKey = key;
+      this.routeAt = now;
+      this.routeNode = node;
+    }
+    const follow = followRoute(this.routeFull, pos.x, pos.z);
+    this.routeDraw = follow.draw;
+    this.routeRemain = follow.remain;
+    this.routeHint = follow.hint;
+  }
+
+  #placeChevrons() {
+    const points = this.mode === 'play' ? this.routeDraw : null;
+    for (let i = 0; i < this.chevrons.length; i++) {
+      const mesh = this.chevrons[i];
+      const at = points && points.length > 1 ? pointAlong(points, 8 + i * 13) : null;
+      mesh.visible = !!at;
+      if (!at) continue;
+      mesh.position.set(at.x, 0.22, at.z);
+      mesh.rotation.y = at.yaw;
+    }
+  }
+
   #present(dt, input) {
     const player = this.player;
     const car = player.car;
@@ -826,9 +907,11 @@ export class Game {
     const district = sampleDistrict(pos.x, pos.z);
     const mission = this.missions.active;
     const goal = this.missions.objective();
+    this.#guide(pos, goal);
+    this.#placeChevrons();
     let objective = '';
     if (mission && goal) {
-      const dist = Math.round(Math.hypot(goal.x - pos.x, goal.z - pos.z));
+      const dist = Math.round(this.routeRemain);
       objective = `${mission.title} — ${goal.label} — ${dist} m — ${Math.max(0, Math.ceil(mission.timeLeft))}s`;
     }
     const markers = [];
@@ -866,6 +949,8 @@ export class Game {
       yaw: car ? car.yaw : player.yaw,
       markers,
       target: goal,
+      route: this.routeDraw,
+      nav: this.routeHint,
       cops: this.cops,
       project: (x, z) => this.project.set(x, 2, z).project(this.camera),
       debug: this.debug,
