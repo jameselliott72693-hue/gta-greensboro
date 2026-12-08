@@ -413,6 +413,7 @@ export function buildWorld(scene, colliders) {
       lamps.push({
         x: road.ax + (road.bx - road.ax) * t + rx * side * off,
         z: road.az + (road.bz - road.az) * t + rz * side * off,
+        spread: road.highway ? 16 : 12,
       });
     }
   }
@@ -442,6 +443,56 @@ export function buildWorld(scene, colliders) {
   poleMesh.instanceMatrix.needsUpdate = true;
   headMesh.instanceMatrix.needsUpdate = true;
   scene.add(poleMesh, headMesh);
+
+  const poolGeo = new THREE.CircleGeometry(1, 14);
+  poolGeo.rotateX(-Math.PI / 2);
+  const poolMat = new THREE.MeshBasicMaterial({
+    color: 0xffc56a,
+    transparent: true,
+    opacity: 0,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    polygonOffset: true,
+    polygonOffsetFactor: -4,
+    polygonOffsetUnits: -4,
+  });
+  const poolMesh = new THREE.InstancedMesh(poolGeo, poolMat, Math.max(1, lamps.length));
+  lamps.forEach((lamp, i) => {
+    const spread = lamp.spread || 8;
+    dummy.position.set(lamp.x, 0.16, lamp.z);
+    dummy.scale.set(spread, 1, spread);
+    dummy.rotation.set(0, 0, 0);
+    dummy.updateMatrix();
+    poolMesh.setMatrixAt(i, dummy.matrix);
+  });
+  poolMesh.count = lamps.length;
+  poolMesh.instanceMatrix.needsUpdate = true;
+  poolMesh.frustumCulled = false;
+  scene.add(poolMesh);
+
+  const bulbMat = new THREE.MeshBasicMaterial({
+    color: 0xffe3a8,
+    transparent: true,
+    opacity: 0,
+    fog: false,
+    depthWrite: false,
+  });
+  const bulbMesh = new THREE.InstancedMesh(
+    new THREE.SphereGeometry(0.34, 8, 6),
+    bulbMat,
+    Math.max(1, lamps.length),
+  );
+  lamps.forEach((lamp, i) => {
+    dummy.position.set(lamp.x, 4.22, lamp.z);
+    dummy.scale.set(1, 1, 1);
+    dummy.rotation.set(0, 0, 0);
+    dummy.updateMatrix();
+    bulbMesh.setMatrixAt(i, dummy.matrix);
+  });
+  bulbMesh.count = lamps.length;
+  bulbMesh.instanceMatrix.needsUpdate = true;
+  bulbMesh.frustumCulled = false;
+  scene.add(bulbMesh);
 
   const windowMat = new THREE.MeshLambertMaterial({
     color: 0x1b2836,
@@ -515,7 +566,7 @@ export function buildWorld(scene, colliders) {
     colorB.copy(top);
   }
 
-  return { windowMat, lampMat, waterMat, water, updateSky, sun, moon, clouds };
+  return { windowMat, lampMat, poolMat, bulbMat, lamps, waterMat, water, updateSky, sun, moon, clouds };
 }
 
 function buildLandmarks(scene, colliders, blockers, solid) {

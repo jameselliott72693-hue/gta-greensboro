@@ -107,6 +107,21 @@ export function buildVehicleMesh(typeId, color, type) {
   blob.position.y = 0.03;
   group.add(blob);
 
+  const beamGeo = new THREE.PlaneGeometry(2.4, 9);
+  beamGeo.rotateX(-Math.PI / 2);
+  beamGeo.translate(0, 0, 5.2);
+  const beamMat = new THREE.MeshBasicMaterial({
+    color: 0xfff3c4,
+    transparent: true,
+    opacity: 0,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+  });
+  const beam = new THREE.Mesh(beamGeo, beamMat);
+  beam.position.y = 0.1;
+  beam.renderOrder = 2;
+  group.add(beam);
+
   return {
     group,
     body,
@@ -115,6 +130,7 @@ export function buildVehicleMesh(typeId, color, type) {
     bodyMat,
     headMat,
     tailMat,
+    beamMat,
     police,
     baseColor: bodyMat.color.clone(),
   };
@@ -189,5 +205,8 @@ export function setBrakeLights(vehicle, braking) {
 }
 
 export function setHeadlights(vehicle, night) {
-  vehicle.visual.headMat.emissiveIntensity = 0.15 + night * 1.5;
+  const lit = Math.max(0, night);
+  vehicle.visual.headMat.emissiveIntensity = 0.15 + lit * 2.6;
+  vehicle.visual.tailMat.emissiveIntensity = Math.max(vehicle.visual.tailMat.emissiveIntensity, 0.25 + lit * 1.1);
+  if (vehicle.visual.beamMat) vehicle.visual.beamMat.opacity = Math.min(0.72, lit * 0.5);
 }

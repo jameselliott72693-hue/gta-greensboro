@@ -8,6 +8,8 @@ export function defaultSettings() {
     steer: 1,
     cameraFollow: true,
     drove: false,
+    timeSpeed: 'normal',
+    night: 1,
   };
 }
 
@@ -23,6 +25,10 @@ export function loadSettings(storage = globalThis.localStorage) {
     settings.invertY = !!parsed.invertY;
     if (typeof parsed.cameraFollow === 'boolean') settings.cameraFollow = parsed.cameraFollow;
     settings.drove = !!parsed.drove;
+    if (parsed.timeSpeed === 'paused' || parsed.timeSpeed === 'slow' || parsed.timeSpeed === 'normal' || parsed.timeSpeed === 'fast') {
+      settings.timeSpeed = parsed.timeSpeed;
+    }
+    if (typeof parsed.night === 'number') settings.night = clampSetting(parsed.night, 0.45, 1.8);
   } catch {
     return defaultSettings();
   }
@@ -38,6 +44,8 @@ export function saveSettings(settings, storage = globalThis.localStorage) {
       steer: settings.steer,
       cameraFollow: !!settings.cameraFollow,
       drove: !!settings.drove,
+      timeSpeed: settings.timeSpeed || 'normal',
+      night: typeof settings.night === 'number' ? settings.night : 1,
     }));
   } catch {
     // Private mode and blocked storage should not stop play.
