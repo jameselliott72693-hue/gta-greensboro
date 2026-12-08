@@ -24,15 +24,33 @@ export class ChaseCamera {
     this.shake = Math.max(this.shake, amount);
   }
 
-  update(dt, target, facing, inCar, look, solids) {
-    this.yaw -= look.mouseX * 0.0022;
-    this.yaw -= look.stickX * dt * 2.4;
-    this.pitch = clamp(this.pitch - look.mouseY * 0.0018 - look.stickY * dt * 1.5, 0.18, 1.2);
-    if (Math.abs(look.mouseX) + Math.abs(look.mouseY) > 1) this.hold = 0.7;
+  update(dt, target, facing, inCar, look, solids, settings = {}) {
+    const sens = typeof settings.mouse === 'number' ? settings.mouse : 1;
+    const ix = settings.invertX ? -1 : 1;
+    const iy = settings.invertY ? -1 : 1;
+    const followOn = settings.cameraFollow !== false;
+    // Mouse right is +X and should yaw toward +X (look right). Mouse up is -Y
+    // and should lower the pitch (look up). Both used to be flipped.
+    const mx = (look.mouseX || 0) * ix;
+    const my = (look.mouseY || 0) * iy;
+    const blend = 1 - Math.exp(-16 * Math.max(dt, 0.001));
+    this.smx = (this.smx || 0) + (mx - (this.smx || 0)) * blend;
+    this.smy = (this.smy || 0) + (my - (this.smy || 0)) * blend;
+    this.yaw += this.smx * 0.00215 * sens;
+    this.yaw += (look.stickX || 0) * dt * 2.1 * sens * ix;
+    this.pitch = clamp(
+      this.pitch + this.smy * 0.00155 * sens + (look.stickY || 0) * dt * 1.35 * sens * iy,
+      -0.45,
+      1.15,
+    );
+    const looking = Math.abs(look.mouseX || 0) + Math.abs(look.mouseY || 0) > 0.5
+      || Math.abs(look.stickX || 0) + Math.abs(look.stickY || 0) > 0.2;
+    if (looking) this.hold = 0.8;
     this.hold = Math.max(0, this.hold - dt);
-    this.bias = clamp(this.bias + look.wheel * 0.7, -2.5, 6);
-    const follow = this.hold > 0 ? 0.35 : (inCar ? 4.4 : 2.2);
-    this.yaw += angDiff(this.yaw, facing) * (1 - Math.exp(-follow * dt));
+    this.bias = clamp(this.bias + (look.wheel || 0) * 0.7, -2.5, 6);
+    if (followOn && inCar && this.hold <= 0) {
+      this.yaw += angDiff(this.yaw, facing) * (1 - Math.exp(-2.5 * dt));
+    }
 
     const base = inCar ? 9.4 : 6.3;
     const speedFov = inCar ? clamp(Math.abs(target.speed || 0) * 0.28, 0, 10) : 0;
@@ -58,7 +76,7 @@ export class ChaseCamera {
 
     this.desired.set(
       target.x - Math.sin(this.yaw) * dist * cos,
-      originY + Math.sin(this.pitch) * dist * 0.82,
+      Math.max(0.45, originY + Math.sin(this.pitch) * dist * 0.82),
       target.z - Math.cos(this.yaw) * dist * cos,
     );
     if (this.shake > 0) {

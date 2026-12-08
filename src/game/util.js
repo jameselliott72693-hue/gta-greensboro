@@ -2,6 +2,14 @@ export const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 export const lerp = (a, b, t) => a + (b - a) * t;
 
+/** Camera-relative stick. +forward is away from the camera, +strafe is right. */
+export function cameraRelativeVelocity(yaw, strafe, forward) {
+  return {
+    x: Math.sin(yaw) * forward + Math.cos(yaw) * strafe,
+    z: Math.cos(yaw) * forward - Math.sin(yaw) * strafe,
+  };
+}
+
 export function angDiff(from, to) {
   let d = (to - from) % (Math.PI * 2);
   if (d > Math.PI) d -= Math.PI * 2;

@@ -88,12 +88,17 @@ export function stepVehicle(car, input, dt, boxes = null) {
     else speed -= Math.sign(speed) * drag;
   }
 
-  lateral *= Math.exp(-(handbrake ? type.driftGrip : type.grip) * dt);
+  const straight = 1 - Math.min(1, Math.abs(steer));
+  const grip = handbrake ? type.driftGrip : type.grip * (1 + 0.4 * straight);
+  lateral *= Math.exp(-grip * dt);
 
   const sp = Math.abs(speed);
-  const steerScale = clamp(sp / 4.2, 0.16, 1) * (1.08 - 0.48 * clamp(sp / type.maxSpeed, 0, 1));
+  const speedT = clamp(sp / type.maxSpeed, 0, 1);
+  // Low speed can still turn; high speed is calmer so a tap doesn't yank the car.
+  const steerScale = clamp(0.32 + sp / 9, 0.32, 1) * (1 - 0.5 * speedT);
+  // Positive steer is wheel-right. Reversing flips the nose, like a real car.
   const dir = speed < -0.4 ? -1 : 1;
-  yaw += steer * type.steer * steerScale * dir * (handbrake ? 1.5 : 1) * dt;
+  yaw += steer * type.steer * steerScale * dir * (handbrake ? 1.35 : 1) * dt;
 
   const a = vehicleAxes(yaw);
   let vx = a.fx * speed + a.rx * lateral;
