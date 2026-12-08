@@ -32,7 +32,7 @@ export class Hud {
             <li><b>Mouse</b> look — right turns right, up looks up</li>
             <li><b>Space</b> brake / jump · <b>Shift</b> handbrake / sprint</li>
             <li><b>E</b> enter, exit, missions · <b>M</b> map</li>
-            <li><b>Q</b> radio · <b>H</b> horn · <b>T</b> time · <b>Esc</b> pause</li>
+            <li><b>Q</b> radio · <b>H</b> horn · <b>T</b> day / night · <b>Esc</b> pause</li>
           </ul>
           <p class="fine">Unofficial parody. Not affiliated with Rockstar, Take-Two, or the City of Greensboro. Cartoon collisions, no gore.</p>
         </div>
@@ -83,7 +83,7 @@ export class Hud {
             <li><b>Space</b> — brake in a car, jump on foot</li>
             <li><b>Shift</b> — handbrake drift, or sprint</li>
             <li><b>E</b> — enter / exit a vehicle, start a mission, repair</li>
-            <li><b>H</b> horn · <b>Q</b> radio · <b>T</b> time · <b>M</b> map · <b>K</b> mute</li>
+            <li><b>H</b> horn · <b>Q</b> radio · <b>T</b> day / night · <b>M</b> map · <b>K</b> mute</li>
           </ul>
           <div class="settings">
             <label>Mouse sensitivity <input id="set-mouse" type="range" min="0.4" max="2.2" step="0.05" /></label>
@@ -91,6 +91,15 @@ export class Hud {
             <label class="check"><input id="set-invert-y" type="checkbox" /> Invert look Y</label>
             <label>Steering sensitivity <input id="set-steer" type="range" min="0.45" max="1.6" step="0.05" /></label>
             <label class="check"><input id="set-follow" type="checkbox" /> Camera returns behind the car</label>
+            <label>Time speed
+              <select id="set-time">
+                <option value="paused">Paused</option>
+                <option value="slow">Slow</option>
+                <option value="normal">Normal</option>
+                <option value="fast">Fast</option>
+              </select>
+            </label>
+            <label>Night brightness <input id="set-night" type="range" min="0.45" max="1.8" step="0.05" /></label>
           </div>
           <p class="fine">Saved on this computer. Yellow beams are missions. Stars are Greensboro PD. Lose them by breaking line of sight.</p>
           <div class="row">
@@ -122,12 +131,16 @@ export class Hud {
     const invertX = this.root.querySelector('#set-invert-x');
     const invertY = this.root.querySelector('#set-invert-y');
     const follow = this.root.querySelector('#set-follow');
+    const time = this.root.querySelector('#set-time');
+    const night = this.root.querySelector('#set-night');
     const settings = this.settings;
     mouse.value = String(settings.mouse ?? 1);
     steer.value = String(settings.steer ?? 1);
     invertX.checked = !!settings.invertX;
     invertY.checked = !!settings.invertY;
     follow.checked = settings.cameraFollow !== false;
+    time.value = settings.timeSpeed || 'normal';
+    night.value = String(settings.night ?? 1);
     const publish = () => {
       this.onSettings?.({
         mouse: Number(mouse.value),
@@ -135,9 +148,11 @@ export class Hud {
         invertX: invertX.checked,
         invertY: invertY.checked,
         cameraFollow: follow.checked,
+        timeSpeed: time.value,
+        night: Number(night.value),
       });
     };
-    for (const el of [mouse, steer, invertX, invertY, follow]) {
+    for (const el of [mouse, steer, invertX, invertY, follow, time, night]) {
       el.addEventListener('input', publish);
       el.addEventListener('change', publish);
     }

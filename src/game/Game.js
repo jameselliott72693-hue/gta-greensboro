@@ -5,7 +5,7 @@ import { Input } from './input.js';
 import { AudioBus } from './audio.js';
 import { Hud } from './hud.js';
 import { ChaseCamera } from './camera.js';
-import { sampleCycle } from './daynight.js';
+import { advanceTime, nightAmount, sampleCycle, toggleDayNight } from './daynight.js';
 import { createVehicle, setBrakeLights, setHeadlights, syncVehicle } from './vehicles.js';
 import { buildPerson, createPed, createPopulationRoutes, knockPed, steerTo, trafficRoutes, updatePed } from './actors.js';
 import { places } from './places.js';
@@ -31,7 +31,7 @@ export class Game {
     this.sun = new THREE.DirectionalLight(0xfff4dd, 1.15);
     this.sun.position.set(80, 120, 30);
     this.scene.add(this.hemi, this.sun);
-    this.head = new THREE.SpotLight(0xfff1d0, 0, 42, 0.55, 0.55, 1.15);
+    this.head = new THREE.SpotLight(0xfff1d0, 0, 70, 0.78, 0.5, 1.05);
     this.headTarget = new THREE.Object3D();
     this.head.target = this.headTarget;
     this.scene.add(this.head, this.headTarget);
@@ -79,6 +79,13 @@ export class Game {
     this.hadPointerLock = false;
     this.pointerTarget = renderer.domElement;
     this.cycle = sampleCycle(this.timeOfDay);
+    this.streetLights = Array.from({ length: 10 }, () => {
+      const light = new THREE.PointLight(0xffcc88, 0, 38, 1.4);
+      this.scene.add(light);
+      return light;
+    });
+    this.nightGround = new THREE.Color(0x24344e);
+    this.dayGround = new THREE.Color(0x3e6a34);
 
     this.#spawnCars();
     this.#spawnPeds();
@@ -209,15 +216,16 @@ export class Game {
     }
     if (input.mute) this.#mute();
     if ((this.mode === 'play' || this.mode === 'title') && input.time) {
-      this.timeOfDay = (this.timeOfDay + 0.08) % 1;
-      this.hud.toast(formatClock(this.timeOfDay));
+      this.timeOfDay = toggleDayNight(this.timeOfDay);
+      const label = nightAmount(this.timeOfDay) > 0.5 ? 'Night' : 'Day';
+      this.hud.toast(`${label} · ${formatClock(this.timeOfDay)}`);
     }
     if (input.diag) window.toggleDiagnostics?.();
     if (this.mode === 'play' && input.radio) this.hud.toast(this.audio.cycleStation().name);
 
     const simulate = this.mode === 'play' || this.mode === 'title';
     const dt = simulate ? raw : 0;
-    if (simulate) this.timeOfDay = (this.timeOfDay + dt / 210) % 1;
+    if (simulate) this.timeOfDay = advanceTime(this.timeOfDay, dt, this.settings.timeSpeed);
     this.#applyCycle();
 
     if (this.mode === 'down') {
@@ -819,7 +827,7 @@ export class Game {
       syncVehicle(car, dt);
       if (!car.exploded) {
         setBrakeLights(car, (car.desired?.brake || 0) > 0.2);
-        setHeadlights(car, night);
+        setHeadlights(car, night * (this.settings.night ?? 1));
       }
     }
     for (const bit of this.particles) {
@@ -997,31 +1005,61 @@ export class Game {
   #applyCycle() {
     const cycle = sampleCycle(this.timeOfDay);
     this.cycle = cycle;
+    const bright = this.settings.night ?? 1;
+    const night = cycle.night;
+    const lit = night * bright;
     this.world.updateSky(cycle.top, cycle.horizon);
     this.scene.fog.color.copy(cycle.fog);
+    this.scene.fog.near = 90 + night * 30;
+    this.scene.fog.far = 470 + night * 80;
     this.scene.background.copy(cycle.horizon);
     this.sun.color.copy(cycle.sun);
-    this.sun.intensity = cycle.sunI;
+    this.sun.intensity = cycle.sunI * (night > 0.45 ? bright : 1);
     const dir = cycle.sunDir;
     if (dir.y > 0.08) this.lift.copy(dir);
-    else this.lift.set(-dir.x, 0.4, -dir.z).normalize();
+    else this.lift.set(-dir.x, 0.45, -dir.z).normalize();
     this.sun.position.copy(this.lift).multiplyScalar(90);
-    this.hemi.intensity = cycle.hemi;
+    this.hemi.intensity = cycle.hemi * (night > 0.2 ? Math.max(0.55, bright) : 1);
     this.hemi.color.copy(cycle.horizon);
-    this.renderer.toneMappingExposure = cycle.exp;
+    this.hemi.groundColor.copy(this.dayGround).lerp(this.nightGround, night);
+    this.renderer.toneMappingExposure = cycle.exp * (1 + night * (bright - 1) * 0.35);
     this.world.sun.position.copy(dir).multiplyScalar(560);
     this.world.sun.visible = dir.y > 0.02;
     this.world.moon.position.copy(dir).multiplyScalar(-540);
     this.world.moon.visible = dir.y < 0.12;
-    this.world.windowMat.emissiveIntensity = 0.06 + cycle.night * 1.45;
-    this.world.lampMat.emissiveIntensity = 0.05 + cycle.night * 2.1;
+    this.world.windowMat.emissiveIntensity = 0.06 + lit * 2.4;
+    this.world.lampMat.emissiveIntensity = 0.04 + lit * 5;
+    if (this.world.poolMat) this.world.poolMat.opacity = Math.min(0.85, lit * 0.7);
+    if (this.world.bulbMat) this.world.bulbMat.opacity = Math.min(1, lit);
+    this.#placeStreetLights(lit);
     const car = this.player.car;
     if (car && this.mode === 'play') {
       const ax = vehicleAxes(car.yaw);
-      this.head.position.set(car.x + ax.fx * 2.1, 0.9, car.z + ax.fz * 2.1);
-      this.headTarget.position.set(car.x + ax.fx * 20, 0.35, car.z + ax.fz * 20);
-      this.head.intensity = cycle.night * 2.8;
+      this.head.position.set(car.x + ax.fx * 2.1, 0.85, car.z + ax.fz * 2.1);
+      this.headTarget.position.set(car.x + ax.fx * 24, 0.25, car.z + ax.fz * 24);
+      this.head.intensity = Math.min(22, lit * 14);
     } else this.head.intensity = 0;
+  }
+
+  #placeStreetLights(lit) {
+    const lamps = this.world.lamps || [];
+    const x = this.player.car ? this.player.car.x : this.player.x;
+    const z = this.player.car ? this.player.car.z : this.player.z;
+    const nearest = lamps
+      .map((lamp, index) => ({ index, d: (lamp.x - x) ** 2 + (lamp.z - z) ** 2 }))
+      .sort((a, b) => a.d - b.d)
+      .slice(0, this.streetLights.length);
+    for (let i = 0; i < this.streetLights.length; i++) {
+      const light = this.streetLights[i];
+      const pick = lit > 0.05 ? nearest[i] : null;
+      if (!pick) {
+        light.intensity = 0;
+        continue;
+      }
+      const lamp = lamps[pick.index];
+      light.position.set(lamp.x, 4.3, lamp.z);
+      light.intensity = Math.min(6, lit * 3.4);
+    }
   }
 
   #makePlayer() {

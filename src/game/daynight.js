@@ -7,8 +7,8 @@ const STOPS = [
   { t: 0.2, top: '#3d8ed4', horizon: '#c5e4fb', fog: '#b7d4ee', sun: '#fff4dd', sunI: 1.2, amb: '#d5e4f5', ambI: 0.58, hemi: 0.55, exp: 1.05 },
   { t: 0.48, top: '#2f86d6', horizon: '#b7ddf8', fog: '#a9cfea', sun: '#fffaf0', sunI: 1.28, amb: '#d0e2f4', ambI: 0.62, hemi: 0.58, exp: 1.06 },
   { t: 0.66, top: '#355a92', horizon: '#f0a06a', fog: '#e0a888', sun: '#ff9d5c', sunI: 0.78, amb: '#e7b394', ambI: 0.46, hemi: 0.4, exp: 0.98 },
-  { t: 0.76, top: '#1a2040', horizon: '#c45a48', fog: '#3a2a40', sun: '#ff7a45', sunI: 0.26, amb: '#241c38', ambI: 0.26, hemi: 0.22, exp: 0.78 },
-  { t: 0.88, top: '#070b16', horizon: '#1a2340', fog: '#101628', sun: '#8aa0d0', sunI: 0.06, amb: '#161c34', ambI: 0.2, hemi: 0.16, exp: 0.68 },
+  { t: 0.76, top: '#24345c', horizon: '#d47858', fog: '#4a3a58', sun: '#ff8a55', sunI: 0.34, amb: '#3a3458', ambI: 0.4, hemi: 0.38, exp: 0.9 },
+  { t: 0.88, top: '#1a2748', horizon: '#3d527f', fog: '#243556', sun: '#c5d4f4', sunI: 0.28, amb: '#4d6494', ambI: 0.62, hemi: 0.7, exp: 1.02 },
   { t: 1, top: '#12182c', horizon: '#e08a62', fog: '#c47c68', sun: '#ffb07a', sunI: 0.22, amb: '#243050', ambI: 0.32, hemi: 0.28, exp: 0.82 },
 ];
 
@@ -25,6 +25,32 @@ export function sunDirection(t) {
   const z = 0.32;
   const len = Math.hypot(x, y, z) || 1;
   return new THREE.Vector3(x / len, y / len, z / len);
+}
+
+/** Real seconds for one in-game day. Normal is a 48-minute day: 2 real seconds per in-game minute. */
+export const DAY_LENGTH = {
+  paused: Infinity,
+  slow: 96 * 60,
+  normal: 48 * 60,
+  fast: 12 * 60,
+};
+
+export function timeRate(speed = 'normal') {
+  const seconds = DAY_LENGTH[speed] ?? DAY_LENGTH.normal;
+  if (!Number.isFinite(seconds) || seconds <= 0) return 0;
+  return 1 / seconds;
+}
+
+export function advanceTime(t, dt, speed = 'normal') {
+  const rate = timeRate(speed);
+  if (!rate) return t;
+  const next = t + dt * rate;
+  return ((next % 1) + 1) % 1;
+}
+
+/** Jump between a bright afternoon and the middle of the night. */
+export function toggleDayNight(t) {
+  return nightAmount(t) > 0.4 ? 0.4 : 0.9;
 }
 
 export function nightAmount(t) {

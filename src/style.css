@@ -173,6 +173,15 @@ button:hover { filter: brightness(1.05); }
   accent-color: var(--gold);
 }
 
+.settings select {
+  font: inherit;
+  color: var(--ink);
+  background: #1a1408;
+  border: 1px solid var(--gold);
+  border-radius: 4px;
+  padding: 4px 8px;
+}
+
 .settings .check { justify-content: flex-start; gap: 8px; }
 
 .eyebrow {
