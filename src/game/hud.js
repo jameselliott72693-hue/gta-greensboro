@@ -46,7 +46,10 @@ export class Hud {
         <div id="clock">12:40 PM</div>
         <div class="map-wrap" title="Minimap"><canvas id="minimap" width="360" height="360"></canvas></div>
         <div id="escape"></div>
-        <div id="objective"></div>
+        <div id="mission">
+          <div id="objective"></div>
+          <div id="gps"></div>
+        </div>
         <div id="banner"></div>
         <div id="toast"></div>
         <div id="prompt"></div>
@@ -152,6 +155,7 @@ export class Hud {
     this.root.querySelector('#health').style.width = `${Math.max(0, state.health)}%`;
     this.root.querySelector('#escape').textContent = state.escaping && state.stars > 0 ? 'Breaking line of sight…' : '';
     this.root.querySelector('#objective').textContent = state.objective || '';
+    this.root.querySelector('#gps').textContent = state.nav || '';
     this.root.querySelector('#prompt').textContent = state.prompt || '';
     this.root.querySelector('#radio').textContent = state.radio || '';
     const dash = this.root.querySelector('.dash');
@@ -254,17 +258,24 @@ export class Hud {
       ctx.fill();
     };
     for (const marker of state.markers || []) drawDot(marker.x, marker.z, marker.color, labeled ? 8 : 5);
-    if (state.target) {
-      const a = to(state.x, state.z);
-      const b = to(state.target.x, state.target.z);
+    if (state.route && state.route.length > 1) {
       ctx.beginPath();
-      ctx.moveTo(a.x, a.y);
-      ctx.lineTo(b.x, b.y);
-      ctx.strokeStyle = 'rgba(255,214,90,0.8)';
-      ctx.lineWidth = labeled ? 3 : 2;
+      const first = to(state.route[0].x, state.route[0].z);
+      ctx.moveTo(first.x, first.y);
+      for (let i = 1; i < state.route.length; i++) {
+        const p = to(state.route[i].x, state.route[i].z);
+        ctx.lineTo(p.x, p.y);
+      }
+      ctx.lineJoin = 'round';
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = 'rgba(20, 12, 0, 0.72)';
+      ctx.lineWidth = labeled ? 10 : 6;
       ctx.stroke();
-      drawDot(state.target.x, state.target.z, '#ffe08a', labeled ? 9 : 6);
+      ctx.strokeStyle = '#ffd15c';
+      ctx.lineWidth = labeled ? 5 : 3;
+      ctx.stroke();
     }
+    if (state.target) drawDot(state.target.x, state.target.z, '#ffe08a', labeled ? 9 : 6);
     for (const cop of state.cops || []) drawDot(cop.x, cop.z, '#ff4d4d', labeled ? 7 : 4);
     const p = to(state.x, state.z);
     ctx.save();
